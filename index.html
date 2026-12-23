@@ -144,6 +144,7 @@
   }
   .mp-panel { position:fixed; left:50%; top:50%; transform:translate(-50%,-50%); width:min(300px,92vw); margin:0; z-index:20; box-shadow:0 0 0 100vmax #0f172a66; }
   h1 { display:flex; justify-content:space-between; align-items:center; } #lang { background:#fff; color:#7a1f3d; }
+  #visitors .summary-grid { grid-template-columns:1fr 1fr; }
 </style>
 <link rel="icon" type="image/png" href="./favicon.png">
 </head>
@@ -209,6 +210,12 @@
     <div class="note">Uses your salary and bonus from the first tab. It doesn’t include other income, late or early filing adjustments, or the lower first-return minimum.</div>
   </section>
   </div>
+  <details class="card" id="visitors"><summary>Visitor</summary>
+    <div class="summary-grid">
+      <div class="summary"><span>Today</span><strong id="todayCount">—</strong></div>
+      <div class="summary"><span>Total visitors</span><strong id="visitorCount">—</strong></div>
+    </div>
+  </details>
 </div>
 <script>
 const money = n => Number(n || 0).toLocaleString('en-BD', {minimumFractionDigits:2, maximumFractionDigits:2});
@@ -538,7 +545,7 @@ renderComponents(); renderPeriods(); renderBonuses(); renderRates(); renderInves
 <script>
 // English ⇄ বাংলা: translates what is on screen, leaves typed values alone.
 (() => {
-const rows = `BD Tax Helper=বিডি ট্যাক্স হেলপার|Salary structure=বেতন কাঠামো|Approx tax=আনুমানিক কর|Salary periods=বেতনের সময়কাল|+ Salary changed=+ বেতন পরিবর্তন|From=শুরু|To=শেষ|Monthly gross=মাসিক মোট বেতন|Select month=মাস নির্বাচন
+const rows = `BD Tax Helper=বিডি ট্যাক্স হেলপার|Total visitors=মোট দর্শক|Today=আজ|Visitor=দর্শক|Salary structure=বেতন কাঠামো|Approx tax=আনুমানিক কর|Salary periods=বেতনের সময়কাল|+ Salary changed=+ বেতন পরিবর্তন|From=শুরু|To=শেষ|Monthly gross=মাসিক মোট বেতন|Select month=মাস নির্বাচন
 Festival bonus=উৎসব ভাতা|+ Add bonus=+ বোনাস যোগ|No festival bonus added.=কোনো উৎসব ভাতা যোগ করা হয়নি।|% of basic=মূল বেতনের %|% of gross=মোট বেতনের %|Fixed amount=নির্দিষ্ট টাকা|Set the payment month and amount to match your employer’s policy. % bonuses use that month’s full salary rate.=প্রতিষ্ঠানের নিয়ম অনুযায়ী মাস ও পরিমাণ দিন। % বোনাস ওই মাসের পুরো বেতনের হারে হিসাব হয়।
 Salary breakdown percentages=বেতনের অংশের শতকরা হার|+ Add component=+ অংশ যোগ|Change only if your employer uses a different split.=প্রতিষ্ঠানের ভাগ আলাদা হলেই কেবল পরিবর্তন করুন।|You can rename, edit, add, or remove components. The percentages are applied to every salary period. Ideally, the total should equal 100%.=অংশের নাম বদলানো, যোগ বা বাদ দেওয়া যায়। হার সব সময়কালে প্রযোজ্য। মোট ১০০% হওয়া উচিত।
 Basic Salary=মূল বেতন|House Allowance=বাড়ি ভাড়া ভাতা|Medical Allowance=চিকিৎসা ভাতা|Conveyance Allowance=যাতায়াত ভাতা|New component=নতুন অংশ
@@ -587,6 +594,26 @@ const watcher = new MutationObserver(apply);
 const button = document.getElementById('lang');
 button.addEventListener('click', () => { bn = !bn; button.firstChild.nodeValue = bn ? 'English' : 'বাংলা'; document.documentElement.lang = bn ? 'bn' : 'en'; seen.delete(button.firstChild); apply(); });
 apply();
+})();
+</script>
+<script>
+// Visitor counts via Abacus. Each browser counts once in the total and once per day (Bangladesh time).
+(() => {
+  if (location.protocol === 'file:' || ['localhost','127.0.0.1'].includes(location.hostname)) return; // don't count your own testing
+  const today = new Intl.DateTimeFormat('en-CA', {timeZone:'Asia/Dhaka'}).format(new Date());
+  const show = async (id, key, store, mark) => {
+    let counted = false;
+    try { counted = localStorage.getItem(store) === mark; } catch {}
+    try {
+      const res = await fetch(`https://abacus.jasoncameron.dev/${counted ? 'get' : 'hit'}/bdtaxhelper-5f70fdd8/${key}`);
+      if (!res.ok) return;
+      const {value} = await res.json();
+      document.getElementById(id).textContent = Number(value).toLocaleString('en-BD');
+      try { localStorage.setItem(store, mark); } catch {}
+    } catch {} // counter offline: dash stays
+  };
+  show('visitorCount', 'visitors', 'bdTaxCounted', '1');
+  show('todayCount', `day-${today}`, 'bdTaxDay', today);
 })();
 </script>
 </body>
